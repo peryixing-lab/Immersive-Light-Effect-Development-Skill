@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./docs/banner.png" alt="Immersive-Light-Effect-Development-Skill" width="100%" />
+</p>
+
 # HarmonyOS 沉浸光感 Skill
 
 > 专治鸿蒙液态玻璃与窗口沉浸开发中的各种「玄学现场」——让你的 Coding Agent 先查 SDK 再写代码，写完还能自带静态体检。
