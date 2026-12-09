@@ -2,7 +2,28 @@
   <img src="./docs/banner.png" alt="Immersive-Light-Effect-Development-Skill" width="100%" />
 </p>
 
-# HarmonyOS 沉浸光感 Skill
+<h1 align="center">HarmonyOS 沉浸光感 Skill</h1>
+
+<p align="center">
+  <strong>HarmonyOS 沉浸光感与液态玻璃开发 Agent 技能包 · hdsMaterial / uiMaterial 双体系 · 18 条静态审计</strong>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Agent%20Skill-npx%20skills%20add-7C3AED?style=flat-square" alt="Agent Skill" />
+  <img src="https://img.shields.io/badge/HarmonyOS-API%2023--26-111111?style=flat-square" alt="HarmonyOS API 23-26" />
+  <img src="https://img.shields.io/badge/Audit-18%20Rules%20%C2%B7%20SafeArea-A855F7?style=flat-square" alt="18 Audit Rules" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="MIT License" /></a>
+</p>
+
+<p align="center">
+  <a href="#安装到编程-agent"><strong>一行命令安装</strong></a> ·
+  <a href="#这个-skill-能帮你搞定什么">核心能力</a> ·
+  <a href="#怎么用试试这样向-agent-提问">提问与体检</a> ·
+  <a href="#项目结构">项目结构</a> ·
+  <a href="#开源协议">开源协议</a>
+</p>
+
+---
 
 > 专治鸿蒙液态玻璃与窗口沉浸开发中的各种「玄学现场」——让你的 Coding Agent 先查 SDK 再写代码，写完还能自带静态体检。
 
@@ -28,7 +49,7 @@
 
 ---
 
-## 安装
+## 安装到编程 Agent
 
 > 仓库地址：`peryixing-lab/Immersive-Light-Effect-Development-Skill`
 > 安装后技能名称：`immersive-light-effect-development`
@@ -193,7 +214,7 @@ python3 scripts/audit_hds_effects.py /path/to/harmonyos-project --json
 
 ---
 
-## 仓库地图
+## 项目结构
 
 | 文件 | 作用 |
 |---|---|
@@ -215,6 +236,6 @@ python3 scripts/audit_hds_effects.py /path/to/harmonyos-project --json
 - [Gemini CLI Skills 文档](https://geminicli.com/docs/cli/skills/)
 - [Vercel Skills CLI 支持列表](https://github.com/vercel-labs/skills/blob/main/docs/agents.md)
 
-## 许可证
+## 开源协议
 
 仓库中的原创文档和审计脚本采用 [MIT 许可证](LICENSE)。参考的官方文档及第三方示例适用各自的版权和许可。
