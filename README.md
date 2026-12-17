@@ -14,6 +14,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Agent%20Skill-npx%20skills%20add-7C3AED?style=flat-square" alt="Agent Skill" />
+  <a href="https://www.skillsdirectory.com/skills/peryixing-lab-immersive-light-effect-development"><img src="https://www.skillsdirectory.com/api/skills/peryixing-lab-immersive-light-effect-development/badge" alt="Security: A — Skills Directory" /></a>
   <img src="https://img.shields.io/badge/HarmonyOS-API%2023--26-111111?style=flat-square" alt="HarmonyOS API 23-26" />
   <img src="https://img.shields.io/badge/Audit-18%20Rules%20%C2%B7%20SafeArea-A855F7?style=flat-square" alt="18 Audit Rules" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="MIT License" /></a>
