@@ -22,6 +22,7 @@
 
 <p align="center">
   <a href="#安装到编程-agent"><strong>一行命令安装</strong></a> ·
+  <a href="#更新已安装的技能"><strong>更新技能</strong></a> ·
   <a href="#这个-skill-能帮你搞定什么">核心能力</a> ·
   <a href="#怎么用试试这样向-agent-提问">提问与体检</a> ·
   <a href="#项目结构">项目结构</a> ·
@@ -62,14 +63,18 @@
 
 ### 1. 一行命令极速安装（推荐）
 
-只要你的环境安装了 **Node.js 22.20+**，在终端运行一条命令即可自动识别本机已安装的 Coding Agent 并完成配置：
+首次安装需要 **Node.js 22.20+**。按使用范围选择一条命令。已安装的用户可直接[更新技能](#更新已安装的技能)。
+
+**全局安装**后，所有 HarmonyOS 工程都可使用。
 
 ```bash
-# 全局安装（推荐：所有 HarmonyOS 工程直接可用）
 npx skills add peryixing-lab/Immersive-Light-Effect-Development-Skill -g
+```
 
-# 仅安装到当前工程（适合团队随仓库共享）
-npx skills add peryixing-lab/Immersive-Light-Effect-Development-Skill
+**仅安装到当前工程**时，在工程根目录运行以下命令。
+
+```bash
+npx skills add peryixing-lab/Immersive-Light-Effect-Development-Skill -p
 ```
 
 想先白嫖体验一次、不落盘安装？也可以直接临时生成上下文 Prompt 或拉起 Agent：
@@ -83,6 +88,30 @@ npx skills use peryixing-lab/Immersive-Light-Effect-Development-Skill@immersive-
 ```bash
 npx skills add peryixing-lab/Immersive-Light-Effect-Development-Skill -g -a claude-code -y
 ```
+
+#### 更新已安装的技能
+
+通过 [Skills CLI](https://github.com/vercel-labs/skills/blob/main/docs/commands.md#skills-update) 安装后，按原安装范围选择一条命令即可更新到最新版。以下命令只更新本技能。
+
+**全局安装**的用户可在任意目录运行。
+
+```bash
+npx skills update -g immersive-light-effect-development
+```
+
+**项目安装**的用户请在目标 HarmonyOS 工程根目录运行。
+
+```bash
+npx skills update -p immersive-light-effect-development
+```
+
+**通过 Git 克隆安装**时，在克隆目录中运行 `git pull --ff-only`。如果使用下文 DevEco Code 的方式 B，也可直接运行以下命令。
+
+```bash
+git -C ~/.config/deveco/skills/immersive-light-effect-development pull --ff-only
+```
+
+通过 ZIP 或手动复制安装的用户，请下载最新版并替换原技能目录。更新后开启新会话，使用 DevEco Code 时请重启工具。
 
 ### 2. 主流 Coding Agent 对号入座
 
@@ -171,27 +200,25 @@ gemini skills install https://github.com/peryixing-lab/Immersive-Light-Effect-De
 
 任何兼容 [Agent Skills 规范](https://agentskills.io) 的工具，只需把包含 `SKILL.md`、`references/`、`scripts/` 的完整目录重命名为 `immersive-light-effect-development`，放入该工具的技能根目录即可。
 
-### 4. 检查、更新与卸载
+### 4. 检查与卸载
 
 ```bash
-# 查看已安装技能（全局加 -g）
+# 查看当前工程和全局已安装的技能
 npx skills list
 npx skills list -g
 
-# 检查远端是否有新版本
+# 只检查可用更新
 npx skills check
-
-# 更新 / 卸载本技能（若之前是全局安装，卸载时需加 -g，更新可加 -g）
-npx skills update immersive-light-effect-development
-npx skills update -g
-npx skills remove immersive-light-effect-development
-npx skills remove -g immersive-light-effect-development
 ```
 
-如果采用 `git clone` 方式安装在全局目录（如 `~/.config/deveco/skills/` 或 `~/.dsh/skills/`），直接拉取更新即可：
+发现新版本后，可按原安装范围[更新技能](#更新已安装的技能)。如需卸载，选择对应的一条命令。
 
 ```bash
-git -C ~/.config/deveco/skills/immersive-light-effect-development pull --ff-only
+# 从当前工程卸载
+npx skills remove immersive-light-effect-development
+
+# 从全局卸载
+npx skills remove -g immersive-light-effect-development
 ```
 
 ---

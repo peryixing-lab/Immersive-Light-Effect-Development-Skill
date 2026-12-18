@@ -21,6 +21,7 @@
 
 <p align="center">
   <a href="#installing-to-your-coding-agent"><strong>One-Line Install</strong></a> ·
+  <a href="#update-this-skill"><strong>Update</strong></a> ·
   <a href="#what-can-this-skill-do-for-you">Core Capabilities</a> ·
   <a href="#how-to-use-it-try-asking-your-agent-like-this">Prompts &amp; Audit</a> ·
   <a href="#project-structure">Project Structure</a> ·
@@ -61,14 +62,18 @@ Trying to add translucent **Immersive Light**, spatial navigation, and adaptive 
 
 ### 1. Quick One-Line Install (Recommended)
 
-As long as **Node.js 22.20+** is installed, running a single command in your terminal automatically detects installed Coding Agents and sets everything up:
+For a first install, use **Node.js 22.20+** and choose one command below. Already installed? [Update this skill](#update-this-skill).
+
+**Install globally** to use the skill in all HarmonyOS projects.
 
 ```bash
-# Global install (recommended: directly available in all HarmonyOS projects)
 npx skills add peryixing-lab/Immersive-Light-Effect-Development-Skill -g
+```
 
-# Install into the current project only (ideal for sharing with your team via repo)
-npx skills add peryixing-lab/Immersive-Light-Effect-Development-Skill
+**Install for one project** by running this command from the project root.
+
+```bash
+npx skills add peryixing-lab/Immersive-Light-Effect-Development-Skill -p
 ```
 
 Want to try it without writing files to disk? You can generate an ephemeral context prompt or launch an Agent directly:
@@ -82,6 +87,30 @@ For CI scripts or targeting a specific tool without interactive prompts, add `-a
 ```bash
 npx skills add peryixing-lab/Immersive-Light-Effect-Development-Skill -g -a claude-code -y
 ```
+
+#### Update This Skill
+
+If you installed with the [Skills CLI](https://github.com/vercel-labs/skills/blob/main/docs/commands.md#skills-update), choose the command that matches your original installation. Each command updates only this skill.
+
+For a **global installation**, run this from any directory.
+
+```bash
+npx skills update -g immersive-light-effect-development
+```
+
+For a **project installation**, run this from the HarmonyOS project root.
+
+```bash
+npx skills update -p immersive-light-effect-development
+```
+
+For a **Git clone**, run `git pull --ff-only` in the cloned directory. If you used DevEco Code method B below, you can run this command from any directory.
+
+```bash
+git -C ~/.config/deveco/skills/immersive-light-effect-development pull --ff-only
+```
+
+For a ZIP or manual installation, download the latest version and replace the original skill folder. Start a new session after updating. If you use DevEco Code, restart it.
 
 ### 2. Supported Coding Agents Quick Reference
 
@@ -170,27 +199,25 @@ Ideal for GUI-only upload:
 
 For any tool compatible with the [Agent Skills specification](https://agentskills.io), simply rename the full directory containing `SKILL.md`, `references/`, and `scripts/` to `immersive-light-effect-development` and place it inside the tool's skills root directory.
 
-### 4. Inspect, Update & Uninstall
+### 4. Check & Uninstall
 
 ```bash
-# List installed skills (add -g for global)
+# List project and global installations
 npx skills list
 npx skills list -g
 
-# Check if a newer remote version is available
+# Check for updates without installing them
 npx skills check
-
-# Update / uninstall this skill (add -g if installed globally)
-npx skills update immersive-light-effect-development
-npx skills update -g
-npx skills remove immersive-light-effect-development
-npx skills remove -g immersive-light-effect-development
 ```
 
-If installed globally via `git clone` (such as `~/.config/deveco/skills/` or `~/.dsh/skills/`), pull updates directly:
+If an update is available, [update this skill](#update-this-skill) in its original scope. To uninstall, choose one of the following commands.
 
 ```bash
-git -C ~/.config/deveco/skills/immersive-light-effect-development pull --ff-only
+# Remove from the current project
+npx skills remove immersive-light-effect-development
+
+# Remove globally
+npx skills remove -g immersive-light-effect-development
 ```
 
 ---
