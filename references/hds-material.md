@@ -9,7 +9,7 @@ HarmonyOS 提供两套互补的沉浸光感（Immersive Light）能力体系，�
 | 起始版本 | HarmonyOS 6.1.0 (`API 23`)+ | `API 26.0.0`+（`targetSdkVersion >= 26.0.0`） |
 | 导入模块 | `import { hdsMaterial } from '@kit.UIDesignKit'` | `import { uiMaterial } from '@kit.ArkUI'` |
 | 适用范围 | `HdsNavigation` / `HdsNavDestination` 标题栏按钮、`HdsTabs` 悬浮底部页签 | 通用 `Navigation` / `Tabs`、弹窗类组件/接口、`Slider`、`Toggle`、`Select`、`AlphabetIndexer`、`ChipGroup`、`SegmentButton` 等 |
-| 模型与卡片 | `getSystemMaterialTypes()` 和相关枚举限定 Stage 模型，支持 ArkTS 卡片（6.1.0(23)+） | 逐接口核对 Stage、卡片及元服务支持范围 |
+| 模型与包类型 | `getSystemMaterialTypes()` 和相关枚举限定 Stage 模型，支持 ArkTS 卡片（6.1.0(23)+）。SDK 26.0.1.130 未标注元服务支持 | Stage 模型。元服务从 26.0.0 可用 `uiMaterial`，组件属性和卡片能力按接口核对，见[元服务接入](atomic-service.md) |
 | 能力探测 | `hdsMaterial.getSystemMaterialTypes()` 返回设备支持的材质类型 | `uiMaterial.isImmersiveMaterialSupported()` 检查支持情况，`getGlobalMaterialLevel()` 读取设备等级，`getMaterialInfo()` 读取应用配置 |
 | 材质等级（`MaterialLevel`） | `EXQUISITE`(0 精美) / `GENTLE`(1 轻柔) / `SMOOTH`(2 流畅) / `ADAPTIVE`(10 系统自适应) — **支持主动配置** | `EXQUISITE`(0 高算力) / `GENTLE`(1 中算力) / `SMOOTH`(2 低算力) — **仅只读查询，不支持手动设置，天然自适应** |
 | 材质样式（厚度） | 不提供 `ImmersiveStyle`，由 `materialType` + `materialLevel` 与组件差异化实现共同决定 | `ImmersiveStyle`: `ULTRA_THIN`(0)、`THIN`(1)、`REGULAR`(2)、`THICK`(3)、`ULTRA_THICK`(4)（仅高/中算力生效） |
@@ -120,6 +120,8 @@ HdsTabs({ controller: this.controller }) {
 
 使用 ArkUI 沉浸光感须确保目标产品 `targetSdkVersion >= 26.0.0`；兼容更低运行时版本时，必须配合 `deviceInfo.apiAvailable('26.0.0')` 做运行时保护。
 
+工程升级到 26.0.1 时，区分编译 SDK、目标版本和最低兼容版本。未显式配置 `targetSdkVersion` 时核实实际编译版本。升级目标版本跨过 26.0.0 后，即使没有新增代码，也应回归检查默认开启的弹窗、索引条气泡和文本菜单。
+
 ### 3.1 应用级开启（`module.json5`）
 
 仅在 **`entry` 类型的 module** 中配置的 `metadata` 生效：
@@ -159,7 +161,7 @@ HdsTabs({ controller: this.controller }) {
   - **不要传入 `undefined` 企图关闭**：`undefined` 表示“恢复为组件默认的沉浸光感效果”，在 `ENABLE` 模式或默认开启组件上依然会呈现材质。
 - **应用内材质开关与主题背景联动**：
   - 使用应用开关、API 版本与 `uiMaterial.isImmersiveMaterialSupported()` 统一推导 `useMaterial`，同时决定材质与背板背景色：开启且设备支持时保持背板 `Color.Transparent`，通过带透明度的 `materialColor` 混入品牌色；关闭或设备不支持时恢复主题实体背景色，避免在应用开关开启但设备不支持的分支出现空材质配透明背板。
-  - **检查专用字段的类型定义**：API 26 SDK 将 `FloatingTabBarStyle.systemMaterial` 声明为 `ImmersiveMaterial`。在该字段传入 `uiMaterial.Material.empty` 前须使用目标 SDK 构建并验证关闭材质后的画面；若目标 SDK 或设备上无法通过 `Material.empty` 可靠关闭，应切换为显式普通底栏样式并保留操作可达性。
+  - **检查专用字段的类型定义**：SDK 26.0.1.130 将 `FloatingTabBarStyle.systemMaterial` 声明为 `ImmersiveMaterial`，`Material.empty` 的返回类型为 `Material`。以目标 SDK 类型检查为准，避免强制转换。需要可靠关闭时可切换为普通底栏并保留操作可达性。
 
 ### 3.3 生效范围硬约束（`Material inactive: out of scope`）
 
@@ -358,6 +360,8 @@ export class ImmersiveTitleStyle {
 
 根据页面与多设备断点选择结构，并确保主导航、路由栈和滚动状态一致：
 
+- **API 26.0.1 自适应侧栏**。标准 `Tabs` 可用 `.barStyle(TabBarStyle.SIDEBAR_ADAPTABLE)`。只有该样式使用 `barDisplayModeBreakpoint`，默认按容器断点在 sm/md 用 `BOTTOM_TABBAR`、lg 用 `SIDEBAR`。用 `TabsController.getBarDisplayMode()` 和 `.onBarDisplayModeChange(...)` 获取实际模式。切到侧栏后去掉底部浮栏专用留白，保留手势区避让，侧栏使用自己的背景属性。切回底部后恢复浮栏参数与正文尾部留白。
+- **分开保护版本**。应用和元服务编译 SDK 均须提供所用声明。最低版本低于 26.0.1 时，将上述枚举和方法放入 `deviceInfo.apiAvailable('26.0.1')` 分支。26.0.0 设备仍可用原生悬浮底栏材质。更早版本保留普通页签，避免读取新枚举或调用新方法（即使传 `undefined`）。
 - **窄屏底栏 + 宽屏共享顶栏**：窄屏每个 `TabContent` 包裹独立 `Navigation`（避免切页时未滚动的新页签残留上一页签的标题栏模糊状态）；达到宽屏断点（如 `>= 840vp`）后，隐藏底栏并由外层 `Navigation` 持有共享顶栏，各 `TabContent` 移除内层导航直接放置 `Scroll` 驱动外层顶栏模糊。
 - **窄屏底栏 + 宽屏侧栏导航轨**：保留 `Tabs` 承载内容，宽屏隐藏底栏并显示独立导航轨；窄屏二级页按路由决定是否通过 `barHeight(0)`、`barOverlap(false)` 并移除 `barFloatingStyle` 隐藏底栏，需跨模块流转的编辑流程按需保留主导航。
 - **窄屏独立标题 + 宽屏独立桌面工作区**：窄屏使用各页独立滚动标题，宽屏切入桌面工作区组件，按页面映射选中状态并协同编辑器及自由窗口原生三键按钮；两种布局共享业务路由与选中状态，各自维护滚动容器。

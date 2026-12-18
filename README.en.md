@@ -5,7 +5,7 @@
 <h1 align="center">HarmonyOS Immersive Light Skill</h1>
 
 <p align="center">
-  <strong>HarmonyOS Immersive Light &amp; Liquid Glass Agent Skill · Dual hdsMaterial / uiMaterial Stack · 18 Static Audits</strong>
+  <strong>HarmonyOS Immersive Light &amp; Liquid Glass Agent Skill · Dual hdsMaterial / uiMaterial Stack · 23 Static Audits</strong>
 </p>
 
 <p align="center">
@@ -14,8 +14,8 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Agent%20Skill-npx%20skills%20add-7C3AED?style=flat-square" alt="Agent Skill" />
-  <img src="https://img.shields.io/badge/HarmonyOS-API%2023--26-111111?style=flat-square" alt="HarmonyOS API 23-26" />
-  <img src="https://img.shields.io/badge/Audit-18%20Rules%20%C2%B7%20SafeArea-A855F7?style=flat-square" alt="18 Audit Rules" />
+  <img src="https://img.shields.io/badge/HarmonyOS-API%2023--26.0.1-111111?style=flat-square" alt="HarmonyOS API 23-26.0.1" />
+  <img src="https://img.shields.io/badge/Audit-23%20Rules%20%C2%B7%20SafeArea-A855F7?style=flat-square" alt="23 Audit Rules" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="MIT License" /></a>
 </p>
 
@@ -31,7 +31,7 @@
 
 > Cure the "mysterious glitches" in HarmonyOS liquid glass and immersive window development — have your Coding Agent consult the SDK specs before writing code, then run a built-in static audit afterward.
 
-Trying to add translucent **Immersive Light**, spatial navigation, and adaptive window avoidance across HarmonyOS 6.1+ (API 23) through API 26 often goes sideways in practice:
+Trying to add translucent **Immersive Light**, spatial navigation, and adaptive window avoidance across HarmonyOS 6.1+ (API 23) through API 26.0.1 often goes sideways in practice:
 
 - You wire up `.systemMaterial(...)`, run the app confidently, and nothing happens except a cold `Material inactive: out of scope` in the logs;
 - You pass `undefined` to disable a component's default material effect, only for it to stubbornly revert to the default material (to truly turn it off, you need `uiMaterial.Material.empty`);
@@ -46,10 +46,11 @@ Trying to add translucent **Immersive Light**, spatial navigation, and adaptive 
 
 ## What Can This Skill Do for You?
 
+- **[Adapt atomic services](references/atomic-service.md)**. Check `app.bundleType` and API eligibility, preserve existing navigation, and keep controls clear of the menu capsule. ArkUI materials support atomic services from 26.0.0. Adaptive sidebars for standard `Tabs` require 26.0.1.
 - **Navigate the Dual Stack Clearly**: Distinguishes `hdsMaterial` in `@kit.UIDesignKit` for HarmonyOS 6.1.0 (API 23+) from `uiMaterial` in `@kit.ArkUI` for API 26.0.0+, automatically adding `deviceInfo.apiAvailable(...)`, `getSystemMaterialTypes()`, and `isImmersiveMaterialSupported()` probes plus fallback branches for older OS versions.
 - **Coordinate Materials & Safe Areas**: Covers `HdsNavigation` / `Navigation` gradual scroll blur, `HdsTabs` / `Tabs` floating capsule bottom bars, `MiniBar` with Adaptive Handedness (`adaptToHandedness`), AlphabetIndexer bubbles, `.background()` / `.expandSafeArea()` / `.ignoreLayoutSafeArea()` combinations, plus avoidance for phone floating windows (`FLOATING`), foldable screens, punch-hole cutouts, and freeform window title-bar buttons.
 - **Bake Performance & Polish Into Standards**: Automatically avoids nested subtree materials, duplicate blur on the same backdrop, opaque `materialColor` occlusion, invalid `colorInvert` setups, and `applyShadow: false` shadow conflicts, while reusing material instances via static caching.
-- **Built-In Static "Health Check"**: Bundles the read-only script [`scripts/audit_hds_effects.py`](scripts/audit_hds_effects.py) to scan a project's SDK version settings, material/window signals, and 18 common failure patterns in one command (supporting Markdown and `--json` output).
+- **Built-In Static "Health Check"**: Bundles the read-only script [`scripts/audit_hds_effects.py`](scripts/audit_hds_effects.py) to scan a project's SDK version settings, material/window signals, and 23 common failure patterns in one command (supporting Markdown and `--json` output).
 
 ---
 
@@ -198,6 +199,8 @@ git -C ~/.config/deveco/skills/immersive-light-effect-development pull --ff-only
 
 Once installed, open your HarmonyOS project and give your Agent real-world development scenarios like these:
 
+- **Atomic services on API 26.0.1**
+  > Add Immersive Light to the detail page of this atomic service. Keep the existing navigation, check long titles for menu capsule overlap, and preserve support for 26.0.0 devices. Identify APIs that need a separate version guard.
 - **Greenfield Integration + Version Fallback**
   > Use `immersive-light-effect-development` to inspect the current project's SDK and material configuration. Implement a native scrolling title bar and floating bottom tabs for the home page, preserve the existing navigation structure, and explain the fallback behavior for phone floating windows and older OS versions.
 - **Troubleshooting (Floating Bar Shifting / Inactive Material)**
@@ -214,7 +217,9 @@ python3 scripts/audit_hds_effects.py /path/to/harmonyos-project
 python3 scripts/audit_hds_effects.py /path/to/harmonyos-project --json
 ```
 
-The script scans `build-profile.json5` and `.ets`/`.ts`/`.json5` files, flagging version configuration risks, common material mutual-exclusion conflicts, and uncleaned window listeners. Actual visual light effects, system effect tiers (Strong / Balanced / Weak), floating-window behavior, and power consumption still need verification on a real device or emulator.
+The read-only audit checks `app.json5`, `module.json5`, `build-profile.json5`, and ArkTS/TS sources for bundle types, SDK versions, material conflicts, and window listeners. The JSON field `bundle_types` maps each app manifest to its bundle type. Atomic services get additional checks for HDS materials and menu capsule callbacks. Verify findings against the actual product build, especially for shared code or guards in other files. Check visuals and power consumption on a device.
+
+Run `python3 -B -m unittest discover -s tests` from the repository root to test the auditor.
 
 ---
 
@@ -223,6 +228,7 @@ The script scans `build-profile.json5` and `.ets`/`.ts`/`.json5` files, flagging
 | File | Purpose |
 |---|---|
 | [`SKILL.md`](SKILL.md) | Main skill entry point: integration decisions, core rules, and standard workflows |
+| [`references/atomic-service.md`](references/atomic-service.md) | Atomic service API eligibility, title bar material examples, and menu capsule avoidance |
 | [`references/hds-material.md`](references/hds-material.md) | Deep dive on dual `hdsMaterial` vs `uiMaterial` stacks, navigation/tab-bar patterns, power optimization, and FAQ cheat sheet |
 | [`references/immersive-window.md`](references/immersive-window.md) | `.background()` / `.expandSafeArea()` / `.ignoreLayoutSafeArea()` matrix, avoid-area templates, and freeform window caption-button templates |
 | [`references/quality-checklist.md`](references/quality-checklist.md) | Pre-release checklist: active scope, multi-device form factors, power control, and build configuration |

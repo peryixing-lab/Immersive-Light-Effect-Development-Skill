@@ -1,6 +1,6 @@
 ---
 name: immersive-light-effect-development
-description: Implements, reviews, debugs, and migrates HarmonyOS Immersive Light (沉浸光感), Spatial UI (空间化), HDS materials, and immersive windows in ArkTS/ArkUI. Use for HdsNavigation, HdsNavDestination, HdsTabs, hdsMaterial, uiMaterial, ImmersiveMaterial, systemMaterial, systemMaterialEffect, MaterialState, ohos.arkui.UIMaterial.state, colorInvert, materialColor, lightEffect, IMMERSIVE_GRADIENT_BLUR, dynamicHideTitleBar, MiniBar, adaptToHandedness (智感握姿), AlphabetIndexer, ChipGroup, SegmentButton, UI Design Kit, 系统材质, 液态玻璃, 背景沉浸, 全屏沉浸, 安全区, 状态栏, 挖孔, 折叠屏, 自由窗口标题栏, ignoreLayoutSafeArea, expandSafeArea, setWindowLayoutFullScreen, setWindowDecorVisible, and getWindowAvoidArea.
+description: Implement, review, debug, or migrate HarmonyOS Immersive Light (沉浸光感、液态玻璃), spatial UI and immersive windows in ArkTS/ArkUI apps and atomic services (元服务). Use for uiMaterial and systemMaterial on API 26.0.0/26.0.1, ImmersiveMaterial, ohos.arkui.UIMaterial.state, colorInvert, materialColor, lightEffect, HDS hdsMaterial / systemMaterialEffect, HdsNavigation, HdsNavDestination, HdsTabs, dynamicHideTitleBar, floating Tabs, MiniBar, adaptToHandedness (智感握姿), AtomicServiceBar (元服务胶囊避让), safe areas (安全区), ignoreLayoutSafeArea, expandSafeArea, getWindowAvoidArea, setWindowLayoutFullScreen, foldables and freeform window controls.
 license: MIT
 ---
 
@@ -8,16 +8,18 @@ license: MIT
 
 ## 选择实现路径
 
+先确认当前产品的 `AppScope/app.json5` 中 `app.bundleType`。值为 `atomicService` 时先读[元服务接入与胶囊避让](references/atomic-service.md)，使用 Stage 模型下开放给元服务的 ArkUI 接口。SDK 26.0.1.130 的 HDS 材质未标注元服务支持，不能从卡片支持推断元服务可用。普通应用可按现有导航结构选择以下路径。多产品或共享模块要分别核对构建范围。
+
 - **HDS 组件材质**适用于 HarmonyOS 6.1.0（API 23）起的 HDS 标题栏按钮和悬浮底部页签。使用 `@kit.UIDesignKit`，在标题栏样式或 `HdsTabs.barFloatingStyle` 中配置 `systemMaterialEffect`。默认选择 `MaterialType.ADAPTIVE` 和 `MaterialLevel.ADAPTIVE`；指定 `EXQUISITE` 或 `GENTLE` 前先检查 `getSystemMaterialTypes()` 是否包含 `IMMERSIVE`，否则使用 `SMOOTH` 等级。
 - **ArkUI 系统材质**适用于普通 `Navigation`、`NavDestination`、`Tabs`、弹窗及支持的控件。编译 SDK 须提供相应声明，使用该能力的构建产品须满足 `targetSdkVersion >= 26.0.0`。兼容更低运行时版本时，在构造和使用新 API 前通过 `deviceInfo.apiAvailable('26.0.0')` 保护，再以 `uiMaterial.isImmersiveMaterialSupported()` 判断设备支持情况；不支持时走独立的标准背景或模糊分支。材质视效随设备算力和系统光感档位自动适配。
 - **窗口及安全区**适用于背景延伸、内容铺满、系统栏、挖孔和自由窗口。仅延伸背景时优先使用 `.background(...)`，局部沿边绘制使用 `.expandSafeArea(...)`，单页内容覆盖避让区使用 `.ignoreLayoutSafeArea(...)` 并配合 `LayoutPolicy.matchParent` 手动留出交互区域。仅当所有页面都需要全屏布局时使用 `setWindowLayoutFullScreen(true)`。
 
-HDS 与 ArkUI 组件可保留在各自原有的导航结构内。同时实现窗口沉浸和材质时，先确定安全区及可交互区域，再配置有效范围内的组件材质。
+**API 26.0.1 工程**中，应用和元服务的 ArkUI 基础材质仍按 `26.0.0` 判断。标准 `Tabs` 使用 `TabBarStyle.SIDEBAR_ADAPTABLE`、`barDisplayModeBreakpoint` 等新能力时，单独检查 `26.0.1`，切到侧栏后重新计算底部留白。保留已有导航结构，先确定安全区及可交互区域，再配置有效范围内的材质。
 
 ## 工作流
 
-1. 检查实际构建产品的 `build-profile.json5`、模块 `module.json5`、`oh-package.json5` 和 SDK 类型声明，记录 `runtimeOS`、`compatibleSdkVersion`、`targetSdkVersion`、设备类型，以及 `entry` 模块中 `ohos.arkui.UIMaterial.state` 的配置。
-2. 对现有项目运行 `python3 <skill-dir>/scripts/audit_hds_effects.py <project-root>`（需要机器可读结果时加 `--json`），结合实际组件树、产品配置和互斥分支逐项核实提示。
+1. 检查实际构建产品的 `build-profile.json5`、模块 `module.json5`、`oh-package.json5` 和 SDK 类型声明，记录包类型、`runtimeOS`、`compileSdkVersion`、`compatibleSdkVersion`、`targetSdkVersion`、设备类型，以及 `entry` 模块中 `ohos.arkui.UIMaterial.state` 的配置。
+2. 对现有项目运行 `python3 <skill-dir>/scripts/audit_hds_effects.py <project-root>`（需要机器可读结果时加 `--json`），结合实际组件树、产品配置和互斥分支逐项核实提示。元服务逐项核对官方“元服务API”和 SDK 的 `@atomicservice` 标注，运行时判断不能替代编译期准入。
 3. 按 [材质接入与排障](references/hds-material.md) 配置材质、导航栏与底栏结构；修改 `.ets` 前加载项目适用的 ArkTS/ArkUI 开发指引；涉及安全区、浮窗与多设备窗口时按 [窗口沉浸](references/immersive-window.md) 实现。
 4. 按 [验收清单](references/quality-checklist.md) 检查生效范围、降级、可读性和功耗，在项目现有工具链构建后，于目标设备或模拟器验证滚动、切页、旋转、小窗、深浅色、减弱动画及离页恢复。
 

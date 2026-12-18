@@ -5,7 +5,7 @@
 <h1 align="center">HarmonyOS 沉浸光感 Skill</h1>
 
 <p align="center">
-  <strong>HarmonyOS 沉浸光感与液态玻璃开发 Agent 技能包 · hdsMaterial / uiMaterial 双体系 · 18 条静态审计</strong>
+  <strong>HarmonyOS 沉浸光感与液态玻璃开发 Agent 技能包 · hdsMaterial / uiMaterial 双体系 · 23 条静态审计</strong>
 </p>
 
 <p align="center">
@@ -15,8 +15,8 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Agent%20Skill-npx%20skills%20add-7C3AED?style=flat-square" alt="Agent Skill" />
   <a href="https://www.skillsdirectory.com/skills/peryixing-lab-immersive-light-effect-development"><img src="https://www.skillsdirectory.com/api/skills/peryixing-lab-immersive-light-effect-development/badge" alt="Security: A — Skills Directory" /></a>
-  <img src="https://img.shields.io/badge/HarmonyOS-API%2023--26-111111?style=flat-square" alt="HarmonyOS API 23-26" />
-  <img src="https://img.shields.io/badge/Audit-18%20Rules%20%C2%B7%20SafeArea-A855F7?style=flat-square" alt="18 Audit Rules" />
+  <img src="https://img.shields.io/badge/HarmonyOS-API%2023--26.0.1-111111?style=flat-square" alt="HarmonyOS API 23-26.0.1" />
+  <img src="https://img.shields.io/badge/Audit-23%20Rules%20%C2%B7%20SafeArea-A855F7?style=flat-square" alt="23 Audit Rules" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="MIT License" /></a>
 </p>
 
@@ -32,7 +32,7 @@
 
 > 专治鸿蒙液态玻璃与窗口沉浸开发中的各种「玄学现场」——让你的 Coding Agent 先查 SDK 再写代码，写完还能自带静态体检。
 
-想在 HarmonyOS 6.1+（API 23）到 API 26 之间给应用加上通透的**沉浸光感（Immersive Light）**、空间化导航和自适应窗口避让，实际写起来却常常画风突变：
+想在 HarmonyOS 6.1+（API 23）到 API 26.0.1 之间给应用或元服务加上通透的**沉浸光感（Immersive Light）**、空间化导航和自适应窗口避让，实际写起来却常常画风突变：
 
 - 写完 `.systemMaterial(...)` 信心满满一运行，效果纹丝不动，日志里冷冷飘来一句 `Material inactive: out of scope`；
 - 想关掉某个组件自带的默认光感，传了个 `undefined` 以为收工，结果它反而倔强地恢复了默认材质（真想关，得请出 `uiMaterial.Material.empty`）；
@@ -47,10 +47,11 @@
 
 ## 这个 Skill 能帮你搞定什么？
 
+- **[元服务接入](references/atomic-service.md)**。识别 `app.bundleType`，核对元服务 API 集，保留现有导航并避让右上角菜单胶囊。ArkUI 基础材质从 26.0.0 支持元服务，标准 `Tabs` 自适应侧栏从 26.0.1 开始。
 - **双体系选型不迷路**：分清 HarmonyOS 6.1.0（API 23+）`@kit.UIDesignKit` 的 `hdsMaterial` 与 API 26.0.0+ `@kit.ArkUI` 的 `uiMaterial`，自动补齐 `deviceInfo.apiAvailable(...)`、`getSystemMaterialTypes()` 与 `isImmersiveMaterialSupported()` 探测及低版本降级分支。
 - **材质与安全区协同到位**：覆盖 `HdsNavigation` / `Navigation` 滚动渐进模糊、`HdsTabs` / `Tabs` 悬浮胶囊底栏、`MiniBar` 与智感握姿（`adaptToHandedness`）、索引条气泡、`.background()` / `.expandSafeArea()` / `.ignoreLayoutSafeArea()` 组合拳，以及手机小窗（`FLOATING`）、折叠屏、挖孔屏和自由窗口三键区避让。
 - **把性能和细节焊在规范里**：自动规避子树嵌套材质、同背板重复模糊、不透明 `materialColor` 遮挡、`colorInvert` 反色条件、`applyShadow: false` 阴影冲突，并通过静态缓存复用材质实例。
-- **自带静态「体检报告」**：内置只读脚本 [`scripts/audit_hds_effects.py`](scripts/audit_hds_effects.py)，一键扫描工程的 SDK 版本配置、材质/窗口信号以及 18 条高频翻车模式（支持 Markdown 与 `--json` 输出）。
+- **自带静态「体检报告」**：内置只读脚本 [`scripts/audit_hds_effects.py`](scripts/audit_hds_effects.py)，一键扫描工程的 SDK 版本配置、材质/窗口信号以及 23 条高频翻车模式（支持 Markdown 与 `--json` 输出）。
 
 ---
 
@@ -199,6 +200,8 @@ git -C ~/.config/deveco/skills/immersive-light-effect-development pull --ff-only
 
 装好技能后，打开你的 HarmonyOS 工程，直接把下面这些真实开发场景丢给 Agent：
 
+- **元服务适配 API 26.0.1**
+  > 为当前元服务的详情页接入沉浸光感，保留现有导航，检查长标题和菜单胶囊是否重叠。兼容 26.0.0 设备，说明哪些接口需要单独保护。
 - **从零接入 + 版本兜底**
   > 使用 `immersive-light-effect-development` 检查当前工程的 SDK 与材质配置。为首页实现原生滚动标题栏和悬浮底部页签，保留现有导航结构，并说明手机小窗与低版本的降级方式。
 - **救火排障（底栏飞走 / 材质不生效）**
@@ -215,7 +218,9 @@ python3 scripts/audit_hds_effects.py /path/to/harmonyos-project
 python3 scripts/audit_hds_effects.py /path/to/harmonyos-project --json
 ```
 
-脚本会扫描 `build-profile.json5` 与 `.ets`/`.ts`/`.json5` 代码，标出版本配置风险、常见材质互斥冲突以及未注销的窗口监听。实际光感视效、系统档位（强/均衡/弱）、小窗表现与功耗仍需在真机或模拟器上实测验收。
+脚本只读扫描 `app.json5`、`module.json5`、`build-profile.json5` 和 ArkTS/TS 源码，报告包类型、SDK 版本、材质冲突和窗口监听。JSON 的 `bundle_types` 按配置文件路径列出包类型。元服务额外检查 HDS 材质引用和胶囊监听。多产品、共享代码和跨文件保护需对照实际构建核实，视效和功耗需在设备上验收。
+
+维护脚本时，在仓库根目录运行 `python3 -B -m unittest discover -s tests`。
 
 ---
 
@@ -224,6 +229,7 @@ python3 scripts/audit_hds_effects.py /path/to/harmonyos-project --json
 | 文件 | 作用 |
 |---|---|
 | [`SKILL.md`](SKILL.md) | 技能总入口：接入决策、核心规则与标准工作流 |
+| [`references/atomic-service.md`](references/atomic-service.md) | 元服务 API 集、标题栏材质示例、系统菜单胶囊与安全区避让 |
 | [`references/hds-material.md`](references/hds-material.md) | `hdsMaterial` vs `uiMaterial` 双体系详解、导航/底栏实战、功耗优化与常见问题速查 |
 | [`references/immersive-window.md`](references/immersive-window.md) | `.background()` / `.expandSafeArea()` / `.ignoreLayoutSafeArea()` 矩阵、避让区与自由窗口三键区模板 |
 | [`references/quality-checklist.md`](references/quality-checklist.md) | 上线前必过清单：生效范围、多设备形态、功耗控制与构建配置 |

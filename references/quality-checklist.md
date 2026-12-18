@@ -21,6 +21,8 @@
 
 ## 布局与交互
 
+- [ ] 元服务保留系统菜单胶囊的点击热区。长标题、搜索、更多按钮和返回键在旋转、分屏与再次进入后均可用。已核对 `Frame` 的 vp 坐标和系统避让区的 px 坐标，窗口级 `onBarRectChange` 无重复注册。
+- [ ] 使用 API 26.0.1 自适应侧栏时，验证底栏与侧栏往返后的选中项、滚动位置、手势区和底部留白。在兼容的 26.0.0 设备上仍可使用底栏材质。
 - [ ] 状态栏、导航指示条、挖孔、侧滑手势和键盘分别避让。底栏按实际布局底边计算间距，导航指示条没有重复扣除，列表末项可滚到浮栏上方并触达。
 - [ ] 标准 `Tabs` 浮栏同时满足底部、横向、重叠条件，材质写在 `FloatingTabBarStyle` 中。验证原生胶囊宽度、状态栏延伸和底部锚点。
 - [ ] 采用叠层标题栏时，首屏空间只预留一次。分别验证可滚穿顶栏的页面与固定搜索、筛选或编辑器页面。滑入顶栏的分类控件能来回切换，选中项和焦点状态正确。
@@ -48,7 +50,8 @@
 
 ## 构建与版本
 
-- [ ] 记录 `runtimeOS`、`compileSdkVersion`、`compatibleSdkVersion`、`targetSdkVersion` 及 `entry` 模块 `ohos.arkui.UIMaterial.state` 配置。
+- [ ] 记录产品、`app.bundleType`、`runtimeOS`、实际 `compileSdkVersion`、`compatibleSdkVersion`、`targetSdkVersion` 及 `entry` 类型模块的 `ohos.arkui.UIMaterial.state`。升级目标版本时回归检查默认材质。
+- [ ] 元服务按官方元服务 API 集和 SDK `@atomicservice` 逐项核对所用组件、属性、重载和依赖。用实际元服务产品构建，检查共享代码未引入应用专属 HDS 材质。
 - [ ] HDS API 23 能力按实际接口版本保护。使用 ArkUI 沉浸光感的产品满足 `targetSdkVersion >= 26.0.0`，兼容更早运行时的新 API 调用在 `deviceInfo.apiAvailable('26.0.0')` 内。用于选择视觉降级时已单独检查设备对 `ImmersiveMaterial` 的支持。
 - [ ] 各构建产品的 SDK 均提供所用接口，设备覆盖相应系统能力。
 - [ ] 以项目现有 DevEco / Hvigor / Node 版本构建，未擅自升级工程。
@@ -59,7 +62,7 @@
 完成后用以下顺序汇报：
 
 1. 采用的材质方案（HDS `hdsMaterial` / ArkUI `uiMaterial` / 应用级开关）与窗口沉浸层级。
-2. 最低 API、`targetSdkVersion`、运行平台和设备能力假设。
+2. 产品与包类型、编译和目标版本、最低兼容版本、设备能力假设及元服务 API 核对结果。
 3. 能力探测与低版本/低算力降级路径。
 4. 修改文件和关键生命周期恢复点。
 5. 构建/审计结果。

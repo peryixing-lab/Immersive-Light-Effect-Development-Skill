@@ -21,17 +21,31 @@ SKIP_DIRS = {
     "node_modules",
     "oh_modules",
 }
-TEXT_SUFFIXES = {".ets", ".ts", ".json", ".json5"}
+CODE_SUFFIXES = {".ets", ".ts"}
+TEXT_SUFFIXES = CODE_SUFFIXES | {".json", ".json5"}
 MAX_FILE_BYTES = 2 * 1024 * 1024
+
+TABS_2601 = (
+    r"\b(?:TabBarStyle|TabBarDisplayMode)\s*\."
+    r"|\.(?:barDisplayModeBreakpoint|onBarDisplayModeChange|getBarDisplayMode)\s*\("
+)
+MATERIAL_STATE = re.compile(r"ohos\.arkui\.UIMaterial\.state")
 
 SIGNALS: Sequence[Tuple[str, str]] = (
     ("hds_material", r"\bhdsMaterial\b"),
     ("ui_material", r"\buiMaterial\b"),
     ("system_material_effect", r"\bsystemMaterialEffect\b"),
     ("system_material_attr", r"\.systemMaterial\s*\("),
+    ("system_material_option", r"\bsystemMaterial\s*:"),
     ("immersive_material", r"\bImmersiveMaterial\b"),
     ("material_empty", r"\bMaterial\.empty\b"),
-    ("module_material_state", r"ohos\.arkui\.UIMaterial\.state"),
+    ("module_material_state", MATERIAL_STATE.pattern),
+    ("atomic_navigation", r"\b(?:AtomicServiceNavigation|AtomicServiceTabs)\b"),
+    ("atomic_service_bar", r"\.getAtomicServiceBar\s*\("),
+    ("bar_rect_get", r"\.getBarRect\s*\("),
+    ("bar_rect_change", r"\.onBarRectChange\s*\("),
+    ("bar_rect_off", r"\.offBarRectChange\s*\("),
+    ("tabs_2601", TABS_2601),
     ("material_probe", r"\bgetSystemMaterialTypes\s*\("),
     ("ui_material_probe", r"\bisImmersiveMaterialSupported\s*\("),
     ("api_available_guard", r"\bapiAvailable\s*\("),
@@ -89,17 +103,25 @@ RE_INDEXER_POPUP_BG = re.compile(
 RE_BAR_WIDTH_FULL = re.compile(r"\.barWidth\s*\(\s*['\"]100%['\"]\s*\)")
 
 
-def _parse_sdk_api_level(entry: str) -> Optional[int]:
-    raw_value = entry.rsplit(" (", 1)[0].strip()
-    paren = re.search(r"\((\d+)\)", raw_value)
-    if paren:
-        return int(paren.group(1))
-    leading = re.match(r"(\d+)", raw_value)
-    return int(leading.group(1)) if leading else None
+ApiVersion = Tuple[int, int, int]
+MATERIAL_API = (26, 0, 0)
+SIDEBAR_API = (26, 0, 1)
 
 
-def _all_versions_at_least(entries: Sequence[str], min_api: int) -> bool:
-    levels = [_parse_sdk_api_level(entry) for entry in entries]
+def _parse_sdk_version(entry: str) -> Optional[ApiVersion]:
+    # Reports append a source path. Older SDKs use values such as 6.1.0(23).
+    raw = entry.rsplit(" (", 1)[0].strip()
+    legacy = re.fullmatch(r"\d+\.\d+\.\d+\s*\((\d+)\)", raw)
+    if legacy or re.fullmatch(r"\d+", raw):
+        return (int(legacy.group(1) if legacy else raw), 0, 0)
+    if re.fullmatch(r"\d+\.\d+\.\d+", raw):
+        major, minor, patch = raw.split(".")
+        return (int(major), int(minor), int(patch))
+    return None
+
+
+def _all_versions_at_least(entries: Sequence[str], min_api: ApiVersion) -> bool:
+    levels = [_parse_sdk_version(entry) for entry in entries]
     return bool(levels) and all(level is not None and level >= min_api for level in levels)
 
 
@@ -107,7 +129,7 @@ def iter_project_files(root: Path) -> Iterable[Path]:
     for path in root.rglob("*"):
         if not path.is_file() or path.suffix.lower() not in TEXT_SUFFIXES:
             continue
-        if any(part in SKIP_DIRS for part in path.parts):
+        if any(part in SKIP_DIRS for part in path.relative_to(root).parts):
             continue
         try:
             if path.stat().st_size <= MAX_FILE_BYTES:
@@ -116,9 +138,22 @@ def iter_project_files(root: Path) -> Iterable[Path]:
             continue
 
 
+# Preserve quoted values (including URLs), token boundaries and source line numbers.
+LITERAL_OR_COMMENT = re.compile(
+    r"""'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`|//[^\n]*|/\*.*?\*/""",
+    re.DOTALL,
+)
+
+
+def _strip_comment(match: re.Match[str]) -> str:
+    token = match.group()
+    return " " + "\n" * token.count("\n") if token.startswith("/") else token
+
+
 def read_text(path: Path) -> str:
     try:
-        return path.read_text(encoding="utf-8", errors="replace")
+        text = path.read_text(encoding="utf-8", errors="replace")
+        return LITERAL_OR_COMMENT.sub(_strip_comment, text)
     except OSError:
         return ""
 
@@ -130,9 +165,13 @@ def find_locations(
     locations: List[str] = []
     for path, text in file_texts:
         rel = path.relative_to(root)
-        for line_number, line in enumerate(text.splitlines(), start=1):
-            if compiled.search(line):
+        offset, line_number, previous = 0, 1, 0
+        for match in compiled.finditer(text):
+            line_number += text.count("\n", offset, match.start())
+            offset = match.start()
+            if line_number != previous:
                 locations.append(f"{rel}:{line_number}")
+                previous = line_number
     return locations
 
 
@@ -154,10 +193,50 @@ def detect_versions(
     return versions
 
 
+def _manifest_field(text: str, section: str, field: str) -> Optional[str]:
+    """Read a literal direct child of app/module, ignoring nested fields in JSON5."""
+    start = re.search(rf"""['"]?\b{section}\b['"]?\s*:\s*\{{""", text)
+    if not start:
+        return None
+    depth = 0
+    body = text[start.end():]
+    tokens = r"""'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|[\w$]+|[{}]"""
+    for token in re.finditer(tokens, body):
+        value = token.group()
+        if value == "{":
+            depth += 1
+        elif value == "}":
+            if depth == 0:
+                break
+            depth -= 1
+        elif depth == 0 and value.strip("'\"") == field:
+            match = re.match(r"""\s*:\s*['"](\w+)['"]""", body[token.end():])
+            if match:
+                return match.group(1)
+    return None
+
+
+def _unguarded_files(
+    usages: Sequence[str], sources: Dict[str, str], minimum: ApiVersion
+) -> Iterable[str]:
+    """One hint per source file. A textual guard does not prove control flow."""
+    checked = set()
+    guard = re.compile(r"""\bapiAvailable\s*\(\s*['"](\d+\.\d+\.\d+)['"]\s*\)""")
+    for location in usages:
+        path = location.rsplit(":", 1)[0]
+        if path in checked:
+            continue
+        checked.add(path)
+        guards = (_parse_sdk_version(m.group(1)) for m in guard.finditer(sources[path]))
+        if not any(version and version >= minimum for version in guards):
+            yield location
+
+
 def _first_match_loc(rel: Path, text: str, pattern: re.Pattern[str]) -> str:
-    for line_number, line in enumerate(text.splitlines(), start=1):
-        if pattern.search(line):
-            return f"{rel}:{line_number}"
+    match = pattern.search(text)
+    if match:
+        line = text.count("\n", 0, match.start()) + 1
+        return f"{rel}:{line}"
     return str(rel)
 
 
@@ -221,6 +300,7 @@ def build_warnings(
     file_texts: Sequence[Tuple[Path, str]],
     locations: Dict[str, List[str]],
     versions: Dict[str, List[str]],
+    bundle_types: Dict[str, str],
 ) -> List[Dict[str, str]]:
     warnings: List[Dict[str, str]] = []
 
@@ -244,9 +324,35 @@ def build_warnings(
             locations["custom_material"][0],
         )
 
+    if "atomicService" in bundle_types.values():
+        hds = locations["hds_material"] or locations["system_material_effect"]
+        if hds:
+            add(
+                "ATOM001",
+                "检测到元服务和 HDS 材质。SDK 26.0.1.130 未标注这些接口支持元服务，请检查构建范围，元服务优先用 ArkUI uiMaterial。",
+                hds[0],
+            )
+        if locations["bar_rect_off"]:
+            add(
+                "ATOM002",
+                "AtomicServiceBar 在 SDK 26.0.1.130 中未声明 offBarRectChange。核对接收对象，按窗口管理 onBarRectChange 回调。",
+                locations["bar_rect_off"][0],
+            )
+
+    sources: Dict[str, str] = {}
     for path, text in file_texts:
-        if path.suffix.lower() in {".ets", ".ts"}:
-            _scan_code_file_warnings(path.relative_to(root), text, add)
+        rel = path.relative_to(root)
+        if path.suffix.lower() in CODE_SUFFIXES:
+            sources[str(rel)] = text
+            _scan_code_file_warnings(rel, text, add)
+        elif path.name == "module.json5" and MATERIAL_STATE.search(text):
+            module_type = _manifest_field(text, "module", "type")
+            if module_type and module_type != "entry":
+                add(
+                    "CFG004",
+                    f"ohos.arkui.UIMaterial.state 位于 {module_type} 模块，仅在 entry 类型模块的 metadata 中生效。",
+                    _first_match_loc(rel, text, MATERIAL_STATE),
+                )
 
     if locations["hide_system_bars"] and not locations["restore_system_bars"]:
         add(
@@ -290,27 +396,43 @@ def build_warnings(
             "发现 hdsMaterial，但未在 build-profile.json5 中识别 compatibleSdkVersion；手动确认最低 API 23。",
             locations["hds_material"][0],
         )
-    ui_mat_locs = (
-        locations["ui_material"]
-        or locations["immersive_material"]
-        or locations["module_material_state"]
-    )
-    if ui_mat_locs and not _all_versions_at_least(versions.get("targetSdkVersion", []), 26):
+    uses_ui_material_api = [
+        loc
+        for name in ("ui_material", "immersive_material", "system_material_attr", "system_material_option")
+        for loc in locations[name]
+    ]
+    ui_mat_locs = uses_ui_material_api or locations["module_material_state"]
+    compile_versions = versions.get("compileSdkVersion", [])
+    targets = versions.get("targetSdkVersion", compile_versions)
+    if ui_mat_locs and not _all_versions_at_least(targets, MATERIAL_API):
         add(
             "CFG002",
-            "发现 ArkUI 沉浸光感配置；请确认使用该能力的构建产品 targetSdkVersion >= 26.0.0。",
+            "确认使用 ArkUI 沉浸光感的产品 targetSdkVersion >= 26.0.0。缺省时核对实际编译 SDK。",
             ui_mat_locs[0],
         )
-    uses_ui_material_api = locations["ui_material"] or locations["immersive_material"]
-    if (
-        uses_ui_material_api
-        and not _all_versions_at_least(versions.get("compatibleSdkVersion", []), 26)
-        and not locations["ui_material_version_guard"]
-    ):
+    api_2600 = uses_ui_material_api + locations["bar_rect_change"]
+    compatible = versions.get("compatibleSdkVersion", [])
+    if not _all_versions_at_least(compatible, MATERIAL_API):
+        for location in _unguarded_files(api_2600, sources, MATERIAL_API):
+            add(
+                "CFG003",
+                "本文件未发现 26.0.0 版本保护。若兼容更早设备，请核对材质或胶囊变化回调的 deviceInfo.apiAvailable('26.0.0') 分支。",
+                location,
+            )
+    if not _all_versions_at_least(compatible, SIDEBAR_API):
+        for location in _unguarded_files(locations["tabs_2601"], sources, SIDEBAR_API):
+            add(
+                "CFG005",
+                "本文件未发现 Tabs 侧栏 API 的 26.0.1 版本保护。若兼容更早设备，请核对 deviceInfo.apiAvailable('26.0.1') 分支。",
+                location,
+            )
+    newest_api = locations["tabs_2601"] or api_2600
+    required = SIDEBAR_API if locations["tabs_2601"] else MATERIAL_API
+    if newest_api and compile_versions and not _all_versions_at_least(compile_versions, required):
         add(
-            "CFG003",
-            "项目可能兼容 API 26.0.0 以下；请确认实际的新 API 调用均有 deviceInfo.apiAvailable('26.0.0') 版本保护。",
-            ui_mat_locs[0],
+            "CFG006",
+            f"请确认使用该接口的产品编译 SDK 至少为 {'.'.join(map(str, required))}。运行时版本保护不能补齐编译声明。",
+            newest_api[0],
         )
     return warnings
 
@@ -319,14 +441,23 @@ def audit(root: Path) -> Dict[str, object]:
     file_texts: List[Tuple[Path, str]] = [
         (path, read_text(path)) for path in iter_project_files(root)
     ]
+    code = [(path, text) for path, text in file_texts if path.suffix.lower() in CODE_SUFFIXES]
+    modules = [(path, text) for path, text in file_texts if path.name == "module.json5"]
+    bundle_types = {
+        str(path.relative_to(root)): _manifest_field(text, "app", "bundleType") or "app"
+        for path, text in file_texts
+        if path.name == "app.json5" and text.strip()
+    }
     locations = {
-        name: find_locations(root, file_texts, pattern) for name, pattern in SIGNALS
+        name: find_locations(root, modules if name == "module_material_state" else code, pattern)
+        for name, pattern in SIGNALS
     }
     versions = detect_versions(root, file_texts)
-    warnings = build_warnings(root, file_texts, locations, versions)
+    warnings = build_warnings(root, file_texts, locations, versions, bundle_types)
     return {
         "root": str(root),
         "files_scanned": len(file_texts),
+        "bundle_types": bundle_types,
         "versions": versions,
         "signals": {
             name: {"count": len(items), "locations": items[:20]}
@@ -344,9 +475,13 @@ def render_markdown(report: Dict[str, object]) -> str:
         f"- 项目：`{report['root']}`",
         f"- 扫描文件：{report['files_scanned']}",
         "",
-        "## SDK",
+        "## 包类型与 SDK",
         "",
     ]
+    bundle_types = report.get("bundle_types", {})
+    if isinstance(bundle_types, dict):
+        for manifest, bundle_type in bundle_types.items():
+            lines.append(f"- {manifest} → app.bundleType = {bundle_type}")
     versions = report["versions"]
     if isinstance(versions, dict) and versions:
         for key, values in versions.items():
@@ -375,11 +510,11 @@ def render_markdown(report: Dict[str, object]) -> str:
     else:
         lines.append("- 未发现脚本可识别的高风险模式。")
 
+    lines.extend(["", "## 下一步", ""])
+    if isinstance(bundle_types, dict) and "atomicService" in bundle_types.values():
+        lines.append("- 核对元服务 API 集、entry 模块开关和菜单胶囊避让。检查共享代码实际参与的产品。")
     lines.extend(
         [
-            "",
-            "## 下一步",
-            "",
             "- 人工确认目标设备、窗口模式、明暗主题、生效范围和系统沉浸光感档位。",
             "- 结合安装 SDK 类型声明验证 API、枚举与 `targetSdkVersion`（HDS 23+ / uiMaterial 26.0.0+）。",
             "- 构建后在真机或模拟器检查旋转、折叠、分屏、自由窗口、功耗和生命周期恢复。",

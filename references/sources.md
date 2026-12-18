@@ -1,6 +1,16 @@
 # 官方来源与版本
 
-以下日期为官方页面标注的更新时间。核对组件能力范围和默认行为时，查阅对应的 ArkUI 指南。字段、重载和版本以目标 SDK 声明为准。
+各条目中的页面日期为官方标注的更新时间。字段、重载和版本结合目标 SDK 声明核对。
+
+## API 26.0.1 与元服务
+
+- [DevEco Studio 26.0.1 版本说明](https://developer.huawei.com/consumer/cn/doc/doccenter-release-notes/deveco-studio-new-features-2601/)与[工程级 build-profile.json5](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/ide-hvigor-build-profile-app/)说明编译、目标和兼容版本的区别及默认值。
+- [app.json5 配置](https://developer.huawei.com/consumer/cn/doc/doccenter-getting-started/app-configuration-file/)定义 `app.bundleType`。[元服务 API 集](https://developer.huawei.com/consumer/cn/doc/atomic-references/atomic-apis-intro/)说明如何筛选接口与依赖。
+- [uiMaterial](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/arkts-apis-uimaterial/)、[Navigation](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/ts-basic-components-navigation/)和 [Tabs](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/ts-container-tabs/)分别列出元服务起始版本。注意区分 26.0.0 的标题栏与悬浮底栏材质和 26.0.1 的自适应侧栏。
+- 对照 [AtomicServiceNavigation](https://developer.huawei.com/consumer/cn/doc/HarmonyOS-references/ohos-atomicservice-atomicservicenavigation/) 与 [AtomicServiceTabs](https://developer.huawei.com/consumer/cn/doc/HarmonyOS-references/ohos-atomicservice-atomicservicetabs/) 的公开参数，确认元服务封装的定制范围。
+- [AtomicServiceBar](https://developer.huawei.com/consumer/cn/doc/HarmonyOS-references/arkts-apis-uicontext-atomicservicebar/)说明胶囊矩形与变化通知。[元服务沉浸式布局与系统安全区避让](https://developer.huawei.com/consumer/cn/doc/atomic-faqs/faqs-technology-85/)和[元服务设计规范](https://developer.huawei.com/consumer/cn/doc/design-guides/ux-guidelines-overview-0000001939183197/)说明标题对齐、交互热区和底部导航避让。
+
+本次交叉核对使用 HarmonyOS SDK 26.0.1.130 Release。在 SDK 根目录检查 `openharmony/ets/api/@ohos.arkui.uiMaterial.d.ts`、`@ohos.arkui.UIContext.d.ts`、`@ohos.atomicservice.*.d.ets` 与 `openharmony/ets/component/{common,navigation,tabs}.d.ts`。另核对 `hms/ets/api/@hms.hds.hdsMaterial.d.ets` 和 `@hms.hds.hdsBaseComponent.d.ets` 的 `@atomicservice` 标注。若产品使用其他 SDK，重新检查该版本。
 
 ## HDS 组件与能力探测
 
